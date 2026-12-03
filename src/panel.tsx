@@ -39,6 +39,8 @@ const query = atom('')
 const grouping = atom<Grouping>('grouping', 'status', { persist: 'plugin' })
 const refreshing = atom(false)
 const notice = atom('')
+/** Projects folded away in the project grouping (all open by default) */
+const folded = atom<string[]>([])
 const showHidden = atom(false)
 const baseDraft = atom<string | null>(null)
 
@@ -78,6 +80,21 @@ async function open(s: Session): Promise<void> {
   set(notice, '')
   try {
     await plugin.request('session.open', { id: s.id })
+  } catch (err) {
+    set(notice, message(err))
+  }
+}
+
+/** One click: the worker makes sure the dev server runs, then the page opens in the default browser */
+async function preview(s: Session): Promise<void> {
+  set(notice, '')
+  try {
+    const { url } = await plugin.request('session.preview', { id: s.id })
+    const shell = (globalThis as { orca?: { shell?: { openExternal(url: string): Promise<{ opened: boolean }> } } }).orca?.shell
+    if (!shell) throw new Error(tr(currentLang(), 'err.browserFailed'))
+    await shell.openExternal(url).catch(() => {
+      throw new Error(tr(currentLang(), 'err.browserFailed'))
+    })
   } catch (err) {
     set(notice, message(err))
   }
@@ -175,20 +192,21 @@ function SessionCard({ s }: { s: Session }) {
   return (
     <Box border={s.current ? 'accent' : true} radius="md" padding="sm">
       <Stack gap="xs">
-        <Row justify="between" gap="xs" align="center">
-          <Row gap="xs" align="center">
-            <Text weight="semibold" truncate>
-              {title(s)}
-            </Text>
-          </Row>
-          <Row gap="xs" align="center">
-            <Button size="xs" variant="outline" onPress={() => void open(s)}>
-              {tr(lang, 'card.open')}
+        <Text weight="semibold" truncate>
+          {title(s)}
+        </Text>
+        <Row gap="xs" align="center" wrap>
+          <Button size="xs" variant="outline" onPress={() => void open(s)}>
+            {tr(lang, 'card.open')}
+          </Button>
+          {s.previewable ? (
+            <Button size="xs" variant="outline" onPress={() => void preview(s)}>
+              {tr(lang, 'card.preview')}
             </Button>
-            <Button size="xs" variant="ghost" onPress={() => void hide(s, !s.hidden)}>
-              {s.hidden ? tr(lang, 'card.show') : tr(lang, 'card.hide')}
-            </Button>
-          </Row>
+          ) : null}
+          <Button size="xs" variant="ghost" onPress={() => void hide(s, !s.hidden)}>
+            {s.hidden ? tr(lang, 'card.show') : tr(lang, 'card.hide')}
+          </Button>
         </Row>
         {sub ? (
           <Text size="xs" muted truncate>
@@ -369,6 +387,7 @@ export default function Panel() {
   const groups = GROUPS.map((g) => ({ group: g, items: listed.filter((x) => groupOf(x) === g) })).filter(
     (g) => g.items.length > 0 && (f === 'all' || (f === 'changes' && g.group === 'dirty') || (f === 'safe' && g.group === 'safe'))
   )
+  const projects = by === 'project' ? byProject(groups.flatMap((g) => g.items), tr(lang, 'group.noProject')) : []
   const FILTERS: [Filter, string][] = [
     ['all', tr(lang, 'filter.all', { n: counted.length })],
     ['changes', tr(lang, 'filter.changes', { n: dirty })],
@@ -408,24 +427,31 @@ export default function Panel() {
             {tr(lang, g === 'project' ? 'group.project' : 'group.status')}
           </Button>
         ))}
+        {by === 'project' && projects.length > 0 ? (
+          <Button size="xs" variant="ghost" onPress={() => set(folded, read(folded).length < projects.length ? projects.map(([p]) => p) : [])}>
+            {read(folded).length < projects.length ? tr(lang, 'group.collapseAll') : tr(lang, 'group.expandAll')}
+          </Button>
+        ) : null}
       </Row>
       {s.sessions.length === 0 ? (
         <EmptyState title={tr(lang, 'empty.none.title')} description={tr(lang, 'empty.none.text')} />
       ) : groups.length === 0 ? (current ? null : (
         <EmptyState title={tr(lang, 'empty.filter.title')} description={tr(lang, 'empty.filter.text')} />)
       ) : by === 'project' ? (
-        byProject(groups.flatMap((g) => g.items), tr(lang, 'group.noProject')).map(([project, items]) => (
-          <Stack key={project} gap="sm">
-            <Row justify="between">
-              <Text weight="semibold">{project}</Text>
-              <Badge>{String(items.length)}</Badge>
-            </Row>
+        projects.map(([project, items]) => (
+          <Collapsible
+            key={project}
+            title={project}
+            description={String(items.length)}
+            open={!read(folded).includes(project)}
+            onChange={(open) => set(folded, open ? read(folded).filter((x) => x !== project) : [...read(folded), project])}
+          >
             <Stack gap="sm">
               {items.map((x) => (
                 <SessionCard key={x.id} s={x} />
               ))}
             </Stack>
-          </Stack>
+          </Collapsible>
         ))
       ) : (
         groups.map(({ group, items }) => {

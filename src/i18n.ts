@@ -39,6 +39,8 @@ const DICT = {
   'group.project': { en: 'project', de: 'Projekt', es: 'proyecto' },
   'group.noProject': { en: '(no project)', de: '(kein Projekt)', es: '(sin proyecto)' },
   'group.dirty': { en: 'Uncommitted files', de: 'Nicht committete Dateien', es: 'Archivos sin confirmar' },
+  'group.collapseAll': { en: 'Collapse all', de: 'Alle einklappen', es: 'Contraer todo' },
+  'group.expandAll': { en: 'Expand all', de: 'Alle ausklappen', es: 'Expandir todo' },
   'group.keep': { en: 'Keep open', de: 'Offen lassen', es: 'Mantener abierto' },
   'group.check': { en: 'Check first', de: 'Erst prüfen', es: 'Revisar primero' },
   'group.safe': { en: 'Can close', de: 'Schließbar', es: 'Se puede cerrar' },
@@ -56,6 +58,7 @@ const DICT = {
   },
   // Card
   'card.open': { en: 'Open', de: 'Öffnen', es: 'Abrir' },
+  'card.preview': { en: 'Show locally', de: 'Lokal anzeigen', es: 'Ver local' },
   'card.show': { en: 'Show', de: 'Einblenden', es: 'Mostrar' },
   'card.hide': { en: 'Hide', de: 'Ausblenden', es: 'Ocultar' },
   'card.detached': { en: 'detached HEAD', de: 'Detached HEAD', es: 'HEAD separado' },
@@ -221,7 +224,24 @@ const DICT = {
   },
   'err.unknownWorkspace': { en: 'Unknown workspace', de: 'Unbekannter Workspace', es: 'Workspace desconocido' },
   'err.invalidRequest': { en: 'Invalid request', de: 'Ungültige Anfrage', es: 'Solicitud no válida' },
-  'err.openFailed': { en: 'Could not open the workspace', de: 'Workspace konnte nicht geöffnet werden', es: 'No se pudo abrir el workspace' }
+  'err.openFailed': { en: 'Could not open the workspace', de: 'Workspace konnte nicht geöffnet werden', es: 'No se pudo abrir el workspace' },
+  'err.portBusy': {
+    en: 'No free port for the dev server',
+    de: 'Kein freier Port für den Dev-Server',
+    es: 'No hay puerto libre para el servidor de desarrollo'
+  },
+  'err.noDevServer': {
+    en: 'No dev server found (needs a dev or start script, or an index.html)',
+    de: 'Kein Dev-Server gefunden (braucht ein dev- oder start-Skript oder eine index.html)',
+    es: 'No se encontró servidor de desarrollo (necesita un script dev o start, o un index.html)'
+  },
+  'err.devTimeout': {
+    en: 'The dev server did not start in time, see its terminal',
+    de: 'Der Dev-Server ist nicht rechtzeitig gestartet, siehe sein Terminal',
+    es: 'El servidor de desarrollo no arrancó a tiempo, mira su terminal'
+  },
+  'err.devStartFailed': { en: 'Could not start the dev server', de: 'Dev-Server konnte nicht gestartet werden', es: 'No se pudo iniciar el servidor de desarrollo' },
+  'err.browserFailed': { en: 'Could not open the browser', de: 'Browser konnte nicht geöffnet werden', es: 'No se pudo abrir el navegador' }
 } satisfies Record<string, Entry>
 
 export type MsgKey = keyof typeof DICT

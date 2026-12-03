@@ -183,6 +183,16 @@ t('the current workspace comes from workspace.changed', async () => {
   assert.equal((worker.posts.at(-1)?.payload as SessionsState).sessions.some((x) => x.current), false)
 })
 
+t('a focus context that arrives before the first list still marks the current workspace', async () => {
+  const a = await repo()
+  const b = await repo()
+  const host = mockHost({ results: { 'workspace.list': list([ws('w1', a), ws('w2', b)]) } })
+  const worker = await mount(host)
+  await worker.emit('workspace.changed', { context: { workspaceId: 'w2', branch: 'feat', displayName: 'w2', terminals: [] } })
+  const s = (await worker.request('sessions.get')) as SessionsState
+  assert.deepEqual(s.sessions.filter((x) => x.current).map((x) => x.id), ['w2'])
+})
+
 t('events rescan without the panel, and only the workspace concerned', async () => {
   main.TUNING.eventGapMs = 20
   const a = await repo()
@@ -243,6 +253,27 @@ t('a refused open is reported with a fixed text', async () => {
   const worker = await mount(host)
   await worker.request('sessions.get')
   await assert.rejects(() => worker.request('session.open', { id: 'w1' }), /Could not open the workspace/)
+})
+
+t('show locally: unknown ids and worktrees without a dev server are refused, nothing is started', async () => {
+  const dir = await repo()
+  const host = mockHost({ results: { 'workspace.list': list([ws('w1', dir)]) } })
+  const worker = await mount(host)
+  await worker.request('sessions.get')
+  await assert.rejects(() => worker.request('session.preview', { id: 'nope' }), /Unknown workspace/)
+  await assert.rejects(() => worker.request('session.preview', { id: 'w1' }), /No dev server found/)
+  assert.equal(host.callsOf('terminal.create').length, 0)
+})
+
+t('only worktrees with a dev server or an index.html can be shown locally', async () => {
+  const plain = await repo()
+  const site = await repo()
+  await writeFile(join(site, 'package.json'), JSON.stringify({ scripts: { dev: 'next dev' } }))
+  const host = mockHost({ results: { 'workspace.list': list([ws('plain', plain), ws('site', site)]) } })
+  const worker = await mount(host)
+  await worker.request('sessions.get')
+  assert.equal(sessionOf(worker, 'plain')?.previewable, false)
+  assert.equal(sessionOf(worker, 'site')?.previewable, true)
 })
 
 t('hiding is stored and forgotten when the workspace is gone', async () => {
