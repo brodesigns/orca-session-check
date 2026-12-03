@@ -1,27 +1,30 @@
 // Short labels for a row of the panel, derived from the numbers of a session (pure, no panel code)
 import { errorText, tr, type Lang, type MsgKey } from './i18n'
-import type { Session } from './protocol'
+import type { PullRequest, Session } from './protocol'
 
 /** Red is kept for what is really wrong (conflict, merge or rebase running, a secret). Open work is calm: blue and amber. */
 export type ChipTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger'
 export type Chip = { text: string; tone: ChipTone }
 
 /** Group of the list a session belongs to; the order is the order on screen */
-export type Group = 'dirty' | 'keep' | 'check' | 'safe' | 'unknown'
-export const GROUPS: readonly Group[] = ['dirty', 'keep', 'check', 'safe', 'unknown']
+export type Group = 'dirty' | 'keep' | 'check' | 'safe' | 'main' | 'unknown'
+export const GROUPS: readonly Group[] = ['dirty', 'keep', 'check', 'safe', 'main', 'unknown']
 const GROUP_KEY: Record<Group, MsgKey> = {
   dirty: 'group.dirty',
   keep: 'group.keep',
   check: 'group.check',
   safe: 'group.safe',
+  main: 'group.main',
   unknown: 'group.unknown'
 }
 export function groupTitle(group: Group, lang: Lang = 'en'): string {
   return tr(lang, GROUP_KEY[group] ?? 'group.unknown')
 }
 
-export function groupOf(s: Pick<Session, 'uncommitted' | 'verdict'>): Group {
+export function groupOf(s: Pick<Session, 'uncommitted' | 'verdict' | 'mainWorktree'>): Group {
   if (s.uncommitted > 0) return 'dirty'
+  // Clean, but git cannot remove it: kept out of "Can close"
+  if (s.verdict === 'safe' && s.mainWorktree) return 'main'
   return s.verdict
 }
 
@@ -57,7 +60,16 @@ export function chips(s: Session, lang: Lang = 'en'): Chip[] {
   if (s.error) out.push({ text: s.errorCode ? tr(lang, s.errorCode) : errorText(lang, s.error), tone: 'neutral' })
   else if (s.reasons.includes('agent status unknown')) add('chip.agentUnknown', 'neutral')
   if (out.length === 0) add('chip.clean', 'success')
+  // After "clean": a pull request says nothing about the files, a clean worktree keeps its green chip
+  if (s.pr) add(PR_CHIP[s.pr.state][0], PR_CHIP[s.pr.state][1], { ref: s.pr.forge === 'gitlab' ? `MR !${s.pr.number}` : `PR #${s.pr.number}` })
   return out
+}
+
+const PR_CHIP: Record<PullRequest['state'], [MsgKey, ChipTone]> = {
+  open: ['chip.prOpen', 'accent'],
+  draft: ['chip.prDraft', 'neutral'],
+  merged: ['chip.prMerged', 'success'],
+  closed: ['chip.prClosed', 'neutral']
 }
 
 /** Git's two-letter code (X = index, Y = worktree) as a word: "??" is a new file, ".M" an edited one */

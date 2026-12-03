@@ -19,11 +19,11 @@ function t(name: string, fn: () => Promise<void>): void {
   })
 }
 
-const cfg: Config = { baseBranch: '', intervalSeconds: 30, notifyOnAgentDone: true, backgroundSeconds: 120, language: 'auto', warnSensitive: true }
+const cfg: Config = { baseBranch: '', intervalSeconds: 30, notifyOnAgentDone: true, backgroundSeconds: 120, language: 'auto', warnSensitive: true, showPullRequests: false }
 const base: Session = {
   id: '', name: '', project: 'acme-shop', branch: 'main', current: false, hidden: false, verdict: 'safe', reasons: ['clean, nothing unpushed'],
   uncommitted: 0, staged: 0, untracked: 0, conflicts: 0, ahead: 0, behind: 0, upstream: 'origin/main', upstreamGone: false, submodules: false, stash: 0, stashTotal: 0,
-  merged: null, operation: null, agent: null, files: [], moreFiles: 0, error: null, errorCode: null, lastCommitAt: null, lastActiveAt: null, unpushed: [], added: null, removed: null, dirtySince: null, sensitive: [], sensitiveCount: 0, sensitiveSecrets: 0, sensitiveTracked: 0, checkedAt: 1
+  merged: null, pr: null, operation: null, mainWorktree: false, agent: null, files: [], moreFiles: 0, error: null, errorCode: null, lastCommitAt: null, lastActiveAt: null, unpushed: [], added: null, removed: null, dirtySince: null, sensitive: [], sensitiveCount: 0, sensitiveSecrets: 0, sensitiveTracked: 0, checkedAt: 1
 }
 const dirty: Session = {
   ...base, id: 'w1', name: 'checkout', verdict: 'keep', reasons: ['3 uncommitted', '2 unpushed'], uncommitted: 3, ahead: 2,
@@ -62,6 +62,18 @@ t('the filter shows only worktrees with uncommitted files', async () => {
   assert.equal(view.find({ text: 'acme-shop / docs' }), null)
   await view.press({ text: 'All 2' })
   assert.ok(view.find({ text: 'acme-shop / docs' }))
+  await view.unmount()
+})
+
+t('a clean main worktree is listed apart, not under Can close', async () => {
+  const main: Session = { ...base, id: 'w3', name: 'shop-main', mainWorktree: true }
+  const host = mockHost({ requests: { 'sessions.get': state([dirty, safe, main]), 'sessions.refresh': state([dirty, safe, main]), 'config.get': cfg } })
+  const view = await open(host)
+  assert.ok(view.find({ type: 'Collapsible', label: 'Main worktrees' }))
+  await view.press({ text: 'Can close 1' })
+  assert.ok(view.find({ text: 'acme-shop / docs' }))
+  assert.equal(view.find({ type: 'Collapsible', label: 'Main worktrees' }), null)
+  assert.equal(view.find({ text: 'acme-shop / shop-main' }), null)
   await view.unmount()
 })
 
@@ -311,7 +323,7 @@ t('the language setting de draws the panel in German, chips and settings include
   assert.ok(lang)
   assert.equal(v.valueOf(lang), 'de')
   const options = lang.props.options as { value: string; label: string }[]
-  assert.deepEqual(options.map((o) => o.label), ['Automatisch', 'English', 'Deutsch', 'Español'])
+  assert.deepEqual(options.map((o) => o.label), ['Automatisch', 'English', 'Deutsch', 'Español', '한국어'])
   assert.ok(v.find({ type: 'Select', label: 'Aktualisieren, solange das Panel offen ist' }))
   assert.ok(v.find({ type: 'Switch', label: 'Benachrichtigen, wenn ein Agent fertig ist und offene Arbeit hinterlässt' }))
   assert.equal(v.find({ text: 'Current session' }), null)
@@ -331,7 +343,7 @@ t('the language setting es draws the panel in Spanish', async () => {
   await v.toggle({ type: 'Collapsible', label: 'Ajustes' })
   const lang = v.find({ type: 'Select', label: 'Idioma' })
   assert.ok(lang)
-  assert.deepEqual((lang.props.options as { label: string }[]).map((o) => o.label), ['Automático', 'English', 'Deutsch', 'Español'])
+  assert.deepEqual((lang.props.options as { label: string }[]).map((o) => o.label), ['Automático', 'English', 'Deutsch', 'Español', '한국어'])
   assert.ok(v.find({ type: 'Select', label: 'Actualizar la barra de estado en segundo plano' }))
 })
 
@@ -369,7 +381,7 @@ t('choosing a language in the settings saves it and redraws the panel', async ()
   const lang = v.find({ type: 'Select', label: 'Language' })
   assert.ok(lang)
   assert.equal(v.valueOf(lang), 'auto')
-  assert.deepEqual((lang.props.options as { label: string }[]).map((o) => o.label), ['Automatic', 'English', 'Deutsch', 'Español'])
+  assert.deepEqual((lang.props.options as { label: string }[]).map((o) => o.label), ['Automatic', 'English', 'Deutsch', 'Español', '한국어'])
   await v.select(lang, 'es')
   assert.deepEqual(sent, [{ language: 'es' }])
   assert.ok(v.find({ text: 'Sesión actual' }))

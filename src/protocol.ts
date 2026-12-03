@@ -24,6 +24,9 @@ export type SensitiveFile = {
   rule: string
 }
 
+/** The pull request (GitHub, from gh) or merge request (GitLab, from glab) of a worktree's branch */
+export type PullRequest = { forge: 'github' | 'gitlab'; number: number; state: 'open' | 'draft' | 'merged' | 'closed' }
+
 export type Session = {
   /** Orca workspace id */
   id: string
@@ -57,8 +60,12 @@ export type Session = {
   stashTotal: number
   /** Every commit is already in the base branch; null when unknown */
   merged: boolean | null
+  /** Pull request of the branch; null when the setting is off, there is none or it is not known yet */
+  pr: PullRequest | null
   /** "merge", "rebase", "cherry-pick", "revert" or "bisect" while one runs */
   operation: string | null
+  /** The repository's main worktree, which git cannot remove; false when unknown */
+  mainWorktree: boolean
   agent: AgentState | null
   /** First changed files, at most 20 */
   files: FileEntry[]
@@ -109,6 +116,8 @@ export type Config = {
   language: LanguageSetting
   /** Warn about files that must not be committed, by name only */
   warnSensitive: boolean
+  /** Ask gh or glab for the pull or merge request of each branch: the only use of the network, off by default */
+  showPullRequests: boolean
 }
 
 declare module 'orca' {
