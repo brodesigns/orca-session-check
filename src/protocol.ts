@@ -35,6 +35,8 @@ export type Session = {
   branch: string | null
   /** The workspace you are in right now */
   current: boolean
+  /** The worktree has a page to show locally (dev server or index.html): only then the panel offers it */
+  previewable?: boolean
   hidden: boolean
   verdict: Verdict
   /** Short reasons for the verdict */
@@ -123,6 +125,8 @@ declare module 'orca' {
     'sessions.get': { output: SessionsState }
     'sessions.refresh': { output: SessionsState }
     'session.open': { input: { id: string }; output: { ok: true } }
+    /** Starts the worktree's dev server when it is not running and returns its address */
+    'session.preview': { input: { id: string }; output: { url: string } }
     /** Hiding is refused while the worktree still has open work (verdict keep) */
     'session.hide': { input: { id: string; hidden: boolean }; output: SessionsState }
     'config.get': { output: Config }

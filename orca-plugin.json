@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "session-check",
   "name": "Session Check",
-  "version": "1.3.0",
-  "description": "See at a glance which of your Orca worktrees still have uncommitted files, unpushed commits, stashes or a running agent, and which sessions are safe to close. Status bar count, a notification when an agent leaves open work, and a warning for files named like secrets that are not ignored. Optionally the state of each branch's GitHub pull request or GitLab merge request. Read-only, no network unless you turn them on.",
+  "version": "1.4.0",
+  "description": "See at a glance which of your Orca worktrees still have uncommitted files, unpushed commits, stashes or a running agent, and which sessions are safe to close. Status bar count, a notification when an agent leaves open work, and a warning for files named like secrets that are not ignored. Optionally the state of each branch's GitHub pull request or GitLab merge request. One click shows a worktree's page locally. Read-only for your repositories, no network unless you turn the pull request state on.",
   "engines": {
     "orca": ">=1.4.259"
   },

@@ -2,6 +2,7 @@
 // answers the panel, keeps the status bar item current and notifies when an agent leaves open work
 import type { OrcaWorkerApi, PluginEvents } from 'orca/worker'
 import { cleanPath, compareSessions, isSafePath, verdict as rate, verdictRank } from './git'
+import { defaultDeps, ensureDev, planFor } from './devserver'
 import { mapLimit, MAX_PARALLEL, scanRepo, type RepoFailure, type RepoState } from './runner'
 import { errorKey, languageSetting, resolveLang, tr, type Lang } from './i18n'
 import { agentDoneText, clampBackground, statusBar, type BarItem } from './summary'
@@ -56,10 +57,14 @@ function isFailure(r: RepoState | RepoFailure): r is RepoFailure {
 
 export default function activate(orca: OrcaWorkerApi): void {
   let rows: Row[] = []
+  /** Which worktrees have a page to show locally, read with each scan */
+  const previewable = new Map<string, boolean>()
   let truncated = false
   let statusTruncated = false
   let scannedOnce = false
   let currentId: string | null = null
+  /** The last focus context Orca sent: it can arrive before the first list of workspaces, so it is resolved again after each list */
+  let lastContext: { workspaceId?: string; branch: string; displayName: string } | null = null
   let stopped = false
   let lastSignature = ''
   let lastBar = ''
@@ -143,6 +148,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       project: r.project ? cleanPath(r.project) : null,
       branch: r.branch ? cleanPath(r.branch.replace(/^refs\/heads\//, '')) : null,
       current: r.id === currentId,
+      previewable: previewable.get(r.id) === true,
       hidden: hidden.has(r.id),
       agent,
       lastActiveAt: r.status?.lastActivityAt ?? null,
@@ -274,6 +280,8 @@ export default function activate(orca: OrcaWorkerApi): void {
     statusTruncated = res.statusTruncated === true
     const ids = new Set(rows.map((r) => r.id))
     for (const id of [...checked.keys()]) if (!ids.has(id)) checked.delete(id)
+    for (const id of [...previewable.keys()]) if (!ids.has(id)) previewable.delete(id)
+    resolveCurrent(lastContext)
     for (const id of [...prs.keys()]) if (!ids.has(id)) prs.delete(id)
     // A cut or empty list says nothing about the workspaces that are missing from it: keep what is hidden
     let pruned = false
@@ -320,6 +328,7 @@ export default function activate(orca: OrcaWorkerApi): void {
         await mapLimit(todo, MAX_PARALLEL, async (r) => {
           if (stopped) return
           checked.set(r.id, { at: Date.now(), result: await scanRepo(r.path, cfg.baseBranch) })
+          previewable.set(r.id, (await planFor(r.path).catch(() => null)) !== null)
         })
         scannedOnce = true
         await resurface()
@@ -486,6 +495,22 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!stopped) armBackground(TUNING.startDelayMs)
   })()
 
+  // One start per workspace at a time, the terminal of the last start is closed before the next
+  const devRuns = new Map<string, Promise<Awaited<ReturnType<typeof ensureDev>>>>()
+  const devTerminals = new Map<string, string>()
+  function startDev(id: string, dir: string, plan: NonNullable<Awaited<ReturnType<typeof planFor>>>) {
+    const deps = defaultDeps(async (command) => {
+      const old = devTerminals.get(id)
+      if (old) await orca.host.call('terminal.close', { terminalId: old }).catch(() => undefined)
+      const t = await orca.host.call('terminal.create', { workspaceId: id, title: 'Dev server', command }).catch(() => null)
+      if (!t) throw new Error(tr('en', 'err.devStartFailed'))
+      devTerminals.set(id, t.terminalId)
+    })
+    const run = ensureDev(dir, id, plan, deps).finally(() => devRuns.delete(id))
+    devRuns.set(id, run)
+    return run
+  }
+
   orca.panels.handle('sessions.get', async () => {
     await ready
     return scannedOnce ? snapshot() : scan()
@@ -500,6 +525,19 @@ export default function activate(orca: OrcaWorkerApi): void {
       throw new Error(tr('en', 'err.openFailed'))
     })
     return { ok: true as const }
+  })
+  orca.panels.handle('session.preview', async (input) => {
+    await ready
+    const id = known(input?.id)
+    const row = rows.find((r) => r.id === id)
+    if (!row || !isLocalWorktree(row)) throw new Error(tr('en', 'err.noDevServer'))
+    const plan = await planFor(row.path).catch(() => null)
+    if (!plan) throw new Error(tr('en', 'err.noDevServer'))
+    // A second click while the server starts waits for the same start
+    const result = await (devRuns.get(id) ?? startDev(id, row.path, plan))
+    if (result === 'busy') throw new Error(tr('en', 'err.portBusy'))
+    if (result === 'timeout') throw new Error(tr('en', 'err.devTimeout'))
+    return { url: result.url }
   })
   orca.panels.handle('session.hide', async (input) => {
     const id = known(input?.id)
@@ -572,6 +610,7 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.events.on('workspace.changed', async (e) => {
     await ready
+    lastContext = e.context
     resolveCurrent(e.context)
     publish()
   })

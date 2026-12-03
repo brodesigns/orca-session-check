@@ -158,9 +158,17 @@ t('grouping by project puts the worktrees of one project together', async () => 
   const view = await open(host)
   await view.press({ text: 'project' })
   const lines = view.summary()
-  assert.ok(view.find({ text: 'acme-shop' }) && view.find({ text: 'acme-docs' }))
+  assert.ok(view.find({ label: /acme-shop/ }) && view.find({ label: /acme-docs/ }))
   assert.ok(lines.length > 0)
-  assert.equal(view.find({ text: 'Uncommitted files' }), null)
+  // every project folds on its own, and one button folds or opens all
+  const isOpen = (name: RegExp) => (view.find({ label: name })?.props as { open?: boolean } | undefined)?.open
+  assert.equal(isOpen(/acme-shop/), true)
+  await view.toggle({ label: /acme-shop/ })
+  assert.deepEqual([isOpen(/acme-shop/), isOpen(/acme-docs/)], [false, true])
+  await view.press({ text: 'Collapse all' })
+  assert.deepEqual([isOpen(/acme-shop/), isOpen(/acme-docs/)], [false, false])
+  await view.press({ text: 'Expand all' })
+  assert.deepEqual([isOpen(/acme-shop/), isOpen(/acme-docs/)], [true, true])
   await view.unmount()
 })
 

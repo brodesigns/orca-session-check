@@ -41,6 +41,8 @@ const DICT = {
   'group.project': { en: 'project', de: 'Projekt', es: 'proyecto', ko: '프로젝트' },
   'group.noProject': { en: '(no project)', de: '(kein Projekt)', es: '(sin proyecto)', ko: '(프로젝트 없음)' },
   'group.dirty': { en: 'Uncommitted files', de: 'Nicht committete Dateien', es: 'Archivos sin confirmar', ko: '커밋 안 된 파일' },
+  'group.collapseAll': { en: 'Collapse all', de: 'Alle einklappen', es: 'Contraer todo', ko: '모두 접기' },
+  'group.expandAll': { en: 'Expand all', de: 'Alle ausklappen', es: 'Expandir todo', ko: '모두 펼치기' },
   'group.keep': { en: 'Keep open', de: 'Offen lassen', es: 'Mantener abierto', ko: '열어 두기' },
   'group.check': { en: 'Check first', de: 'Erst prüfen', es: 'Revisar primero', ko: '먼저 확인' },
   'group.safe': { en: 'Can close', de: 'Schließbar', es: 'Se puede cerrar', ko: '닫아도 됨' },
@@ -60,6 +62,7 @@ const DICT = {
   },
   // Card
   'card.open': { en: 'Open', de: 'Öffnen', es: 'Abrir', ko: '열기' },
+  'card.preview': { en: 'Show locally', de: 'Lokal anzeigen', es: 'Ver local', ko: '로컬에서 보기' },
   'card.show': { en: 'Show', de: 'Einblenden', es: 'Mostrar', ko: '보이기' },
   'card.hide': { en: 'Hide', de: 'Ausblenden', es: 'Ocultar', ko: '숨기기' },
   'card.detached': { en: 'detached HEAD', de: 'Detached HEAD', es: 'HEAD separado', ko: 'detached HEAD' },
@@ -253,7 +256,27 @@ const DICT = {
   },
   'err.unknownWorkspace': { en: 'Unknown workspace', de: 'Unbekannter Workspace', es: 'Workspace desconocido', ko: '알 수 없는 워크스페이스' },
   'err.invalidRequest': { en: 'Invalid request', de: 'Ungültige Anfrage', es: 'Solicitud no válida', ko: '잘못된 요청' },
-  'err.openFailed': { en: 'Could not open the workspace', de: 'Workspace konnte nicht geöffnet werden', es: 'No se pudo abrir el workspace', ko: '워크스페이스를 열지 못했습니다' }
+  'err.openFailed': { en: 'Could not open the workspace', de: 'Workspace konnte nicht geöffnet werden', es: 'No se pudo abrir el workspace', ko: '워크스페이스를 열지 못했습니다' },
+  'err.portBusy': {
+    en: 'No free port for the dev server',
+    de: 'Kein freier Port für den Dev-Server',
+    es: 'No hay puerto libre para el servidor de desarrollo',
+    ko: '개발 서버에 사용할 빈 포트가 없습니다'
+  },
+  'err.noDevServer': {
+    en: 'No dev server found (needs a dev or start script, or an index.html)',
+    de: 'Kein Dev-Server gefunden (braucht ein dev- oder start-Skript oder eine index.html)',
+    es: 'No se encontró servidor de desarrollo (necesita un script dev o start, o un index.html)',
+    ko: '개발 서버를 찾을 수 없습니다 (dev 또는 start 스크립트나 index.html 필요)'
+  },
+  'err.devTimeout': {
+    en: 'The dev server did not start in time, see its terminal',
+    de: 'Der Dev-Server ist nicht rechtzeitig gestartet, siehe sein Terminal',
+    es: 'El servidor de desarrollo no arrancó a tiempo, mira su terminal',
+    ko: '개발 서버가 제때 시작되지 않았습니다. 터미널을 확인하세요'
+  },
+  'err.devStartFailed': { en: 'Could not start the dev server', de: 'Dev-Server konnte nicht gestartet werden', es: 'No se pudo iniciar el servidor de desarrollo', ko: '개발 서버를 시작하지 못했습니다' },
+  'err.browserFailed': { en: 'Could not open the browser', de: 'Browser konnte nicht geöffnet werden', es: 'No se pudo abrir el navegador', ko: '브라우저를 열지 못했습니다' }
 } satisfies Record<string, Entry>
 
 export type MsgKey = keyof typeof DICT
